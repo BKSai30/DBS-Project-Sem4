@@ -1,10 +1,11 @@
-# Environment files
+# Environment files (contains sensitive credentials)
 .env
 .env.local
 .env.*.local
 
-# Database connection (contains credentials)
-db_connect.php
+# Database credentials and local config
+config.php
+credentials.php
 
 # PHPStorm / IDE
 .idea/
@@ -19,6 +20,6 @@ Thumbs.db
 # Logs
 *.log
 
-# XAMPP / WAMP
+# Dependencies
 node_modules/
 vendor/

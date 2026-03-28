@@ -3,17 +3,36 @@
 ## Requirements
 
 ### Server
-- PHP 7.4+ with cURL extension
+- PHP 7.4+ with mysqli extension
 - Web server (Apache/Nginx) or PHP built-in server
+- MySQL 5.7+ or MariaDB
 
-### Database
-- Supabase account (PostgreSQL)
+### Database Options
+
+#### Option 1: MySQL (Recommended for full features)
+- Run `normalized_schema.sql` in your MySQL database
+- Configure `.env` with DATABASE_TYPE=mysql
+
+#### Option 2: Supabase (PostgreSQL)
 - Run `supabase_tables.sql` in Supabase SQL Editor
+- Configure `.env` with DATABASE_TYPE=supabase
 
-### Configuration
-1. Update `.env` file with your Supabase credentials:
-   - SUPABASE_URL: Your project URL
-   - SUPABASE_KEY: Your anon/public key
+### Configuration (.env file)
+
+```env
+# Database Type: 'mysql' or 'supabase'
+DATABASE_TYPE=mysql
+
+# MySQL Configuration
+DB_HOST=127.0.0.1
+DB_NAME=AirlineReservationSystem
+DB_USER=root
+DB_PASS=your_password
+
+# Supabase Configuration (if DATABASE_TYPE=supabase)
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_KEY=your-anon-key
+```
 
 ## Running the Project
 
@@ -33,10 +52,32 @@ php -S localhost:8000
 
 ## Project Structure
 - index.php - Entry point (redirects to login)
-- login.php - Authentication
-- customer_dashboard.php - Passenger portal
-- staff_dashboard.php - Staff/admin portal
-- logic.php - Business logic & database functions
-- supabase_connect.php - Supabase connection
-- supabase_tables.sql - Database schema
-- theme.css - Styling
+- login.php - Authentication with role selection
+- customer_dashboard.php - Passenger portal (flights, bookings, billing)
+- staff_dashboard.php - Staff portal (passengers, tickets, flights, crew, payroll)
+- logic.php - Business logic with transaction handling
+- db_connect.php - MySQL database connection (singleton pattern)
+- supabase_connect.php - Supabase connection (alternative)
+- normalized_schema.sql - 3NF normalized MySQL schema
+- supabase_tables.sql - Supabase schema (legacy)
+- theme.css - Aviation Blue theme with glassmorphism
+
+## Features
+
+### Database Normalization (3NF)
+- Addresses table (extracted from Passenger)
+- ISA hierarchy: Employee → Pilot, Flight_Attendant, Ground_Staff
+- Referential integrity with ON DELETE CASCADE
+
+### Transaction Handling
+- Booking transactions check aircraft capacity
+- Prevents booking when flight is full
+
+### Security
+- Password hashing with password_hash()/password_verify()
+- Prepared statements for SQL injection prevention
+
+### UI/UX
+- Aviation Blue color palette
+- Glassmorphism design with backdrop blur
+- Responsive layout with hover effects

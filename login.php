@@ -1,6 +1,5 @@
 <?php
 require_once 'logic.php';
-require_once 'supabase_connect.php';
 
 if (isset($_SESSION['user_role'])) {
     if ($_SESSION['user_role'] === 'passenger') {
@@ -12,6 +11,9 @@ if (isset($_SESSION['user_role'])) {
 }
 
 $loginError = $loginError ?? '';
+
+$dbType = getenv('DATABASE_TYPE') ?: 'mysql';
+$authType = $db_connected ? ($dbType === 'mysql' ? 'MySQL Authentication' : 'Supabase Authentication') : 'Demo Credentials (Database not connected)';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -69,9 +71,9 @@ $loginError = $loginError ?? '';
                 </form>
 
                 <div class="login-hint">
-                    <strong><?= $db_connected ? 'Supabase Authentication' : 'Demo Credentials (Supabase not connected)' ?></strong><br>
+                    <strong><?= $authType ?></strong><br>
                     <?php if ($db_connected): ?>
-                        Credentials verified against the <code>users</code> table in Supabase.
+                        Credentials verified against the <code>Users</code> table.
                     <?php else: ?>
                         Passenger: <code>passenger</code> / <code>pass123</code><br>
                         Staff: <code>staff</code> / <code>staff123</code>

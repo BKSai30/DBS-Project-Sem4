@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setup Guide - Airline Reservation System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #2563eb;
+            margin-bottom: 10px;
+            font-size: 36px;
+        }
+        h2 {
+            color: #1e40af;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            font-size: 24px;
+            border-bottom: 2px solid #e5e7eb;
+            padding-bottom: 10px;
+        }
+        .subtitle {
+            color: #6b7280;
+            margin-bottom: 30px;
+            font-size: 18px;
+        }
+        .step {
+            background: #f3f4f6;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3b82f6;
+        }
+        .step-number {
+            background: #3b82f6;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .step-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 10px;
+        }
+        .step-content {
+            color: #4b5563;
+            line-height: 1.6;
+            margin-left: 42px;
+        }
+        code {
+            background: #1f2937;
+            color: #10b981;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+        .alert {
+            background: #dbeafe;
+            border-left: 4px solid #3b82f6;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+        .success-box {
+            background: #d1fae5;
+            border: 2px solid #10b981;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 30px;
+        }
+        .btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            padding: 15px 30px;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 18px;
+            margin-top: 15px;
+            transition: transform 0.3s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        ul {
+            margin-left: 42px;
+            margin-top: 10px;
+        }
+        li {
+            color: #4b5563;
+            line-height: 1.8;
+        }
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .feature-card {
+            background: white;
+            border: 2px solid #e5e7eb;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .feature-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+        .feature-title {
+            font-weight: 600;
+            color: #1f2937;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>✈️ Airline Reservation System</h1>
+        <p class="subtitle">Complete Setup Guide for XAMPP Installation</p>
+        
+        <div class="alert">
+            <strong>📚 Project Information:</strong><br>
+            <strong>Student:</strong> Bogu Karkeya Sai (24BAI1197)<br>
+            <strong>Course:</strong> Database Systems (BCSE302P)<br>
+            <strong>Assignment:</strong> Digital Assignment - 1
+        </div>
+
+        <h2>🎯 Features Implemented</h2>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <div class="feature-icon">👥</div>
+                <div class="feature-title">Passengers</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">✈️</div>
+                <div class="feature-title">Flights</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🎫</div>
+                <div class="feature-title">Tickets</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">💰</div>
+                <div class="feature-title">Fare Calculator</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">👨‍✈️</div>
+                <div class="feature-title">Employees</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <div class="feature-title">Dashboard</div>
+            </div>
+        </div>
+
+        <h2>🚀 Installation Steps</h2>
+
+        <div class="step">
+            <div class="step-title">
+                <span class="step-number">1</span>
+                Install XAMPP
+            </div>
+            <div class="step-content">
+                Download and install XAMPP from 
+                <a href="https://www.apachefriends.org/" target="_blank">apachefriends.org</a>
+                <ul>
+                    <li>Choose the appropriate version for your OS</li>
+                    <li>Run the installer and follow instructions</li>
+                    <li>Default installation directory is recommended</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-title">
+                <span class="step-number">2</span>
+                Start XAMPP Services
+            </div>
+            <div class="step-content">
+                Open XAMPP Control Panel and start:
+                <ul>
+                    <li><strong>Apache</strong> - Web server</li>
+                    <li><strong>MySQL</strong> - Database server</li>
+                </ul>
+                Wait until both show "Running" status (green background)
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-title">
+                <span class="step-number">3</span>
+                Setup Database
+            </div>
+            <div class="step-content">
+                <ol style="margin-left: 0;">
+                    <li>Open browser and go to: <code>http://localhost/phpmyadmin</code></li>
+                    <li>Click on "Import" tab</li>
+                    <li>Click "Choose File" and select: <code>airline_system/database.sql</code></li>
+                    <li>Click "Go" button at bottom</li>
+                    <li>You should see "Import has been successfully finished"</li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-title">
+                <span class="step-number">4</span>
+                Copy Project Files
+            </div>
+            <div class="step-content">
+                Copy the <code>airline_system</code> folder to XAMPP's htdocs directory:
+                <ul>
+                    <li><strong>Windows:</strong> <code>C:\xampp\htdocs\</code></li>
+                    <li><strong>Mac:</strong> <code>/Applications/XAMPP/htdocs/</code></li>
+                    <li><strong>Linux:</strong> <code>/opt/lampp/htdocs/</code></li>
+                </ul>
+                Final path should be: <code>htdocs/airline_system/</code>
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-title">
+                <span class="step-number">5</span>
+                Access the Application
+            </div>
+            <div class="step-content">
+                Open your web browser and navigate to:<br>
+                <code>http://localhost/airline_system/</code>
+                <br><br>
+                You should see the dashboard with statistics and recent bookings!
+            </div>
+        </div>
+
+        <div class="success-box">
+            <h2 style="color: #059669; margin-top: 0;">🎉 Setup Complete!</h2>
+            <p style="color: #065f46; margin-bottom: 0;">
+                Your airline reservation system is ready to use.<br>
+                The system comes pre-loaded with sample data for testing.
+            </p>
+            <a href="index.php" class="btn">Launch Application →</a>
+        </div>
+
+        <h2>📋 Available Modules</h2>
+        <ul>
+            <li><strong>Dashboard:</strong> Overview with statistics and recent activity</li>
+            <li><strong>Passengers:</strong> Full CRUD operations with search and navigation</li>
+            <li><strong>Flights:</strong> Manage flight schedules and routes</li>
+            <li><strong>Tickets:</strong> View and manage bookings</li>
+            <li><strong>New Booking:</strong> Create bookings with automatic fare calculation</li>
+            <li><strong>Employees:</strong> Manage airline staff and assignments</li>
+        </ul>
+
+        <h2>💡 Key Features</h2>
+        <ul>
+            <li>✅ View all records in tables</li>
+            <li>✅ Navigate: First, Previous, Next, Last</li>
+            <li>✅ Search functionality across all modules</li>
+            <li>✅ Insert, Update, Delete operations</li>
+            <li>✅ Automatic fare calculation with breakdown</li>
+            <li>✅ Age calculation from date of birth</li>
+            <li>✅ Service years calculation for employees</li>
+            <li>✅ Revenue and booking statistics</li>
+        </ul>
+
+        <h2>🔧 Troubleshooting</h2>
+        <div class="step-content">
+            <p><strong>If you see "Connection failed" error:</strong></p>
+            <ul>
+                <li>Ensure MySQL is running in XAMPP Control Panel</li>
+                <li>Check if database was imported successfully</li>
+                <li>Verify database credentials in <code>includes/db_connect.php</code></li>
+            </ul>
+            <br>
+            <p><strong>If page shows "404 Not Found":</strong></p>
+            <ul>
+                <li>Ensure files are in <code>htdocs/airline_system/</code></li>
+                <li>Check Apache is running in XAMPP</li>
+                <li>Use exact URL: <code>http://localhost/airline_system/</code></li>
+            </ul>
+        </div>
+
+        <div style="text-align: center; margin-top: 40px; padding-top: 30px; border-top: 2px solid #e5e7eb; color: #6b7280;">
+            <p>© 2026 Airline Reservation System | Database Systems Project</p>
+            <p style="margin-top: 10px;">Developed by Bogu Karkeya Sai (24BAI1197)</p>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,25 @@
+  
+    Data Base Systems BCSE302P  Winter Semester 2025-26 Digital Assignment- 1 Faculty : Dr. Rajesh M Slot : L55 + L56    Name: Bogu Kar-keya Sai  Reg.no. 24BAI1197    
+Airline Reserva,on System ER Digram: 
+  
+ 1. Core Service En..es  • Aircra' Table Aircra2_Number (PK) Model Capacity Manufacturer 
+AC-101 Boeing 747 416 Boeing AC-202 Airbus A320 150 Airbus  • Flight Table Flight_Number Flight_Category Route_Id Aircra2_Number AI-101 Commercial R-501 AC-747 
+AI-202 Commercial R-502 AC-380  2. Personnel & Staﬃng • Employee Table Emp_Id (PK) Salary Staﬀ_Category 
+E001 85000 Pilot E002 45000 Flight AGendant 
+E003 35000 Ground Staﬀ       3. Passenger & Booking • Passenger Table 
+Passenger_Id (PK) First_Name Last_Name Street City Zip_Code Phone_Number DOB Age (Derived) 
+P-991 John Doe 123 Sky Way Mumbai 400001 9876543210 1990-05-15 35 
+P-992 Jane Smith 456 Cloud Dr Delhi 110001 9876543211 1995-10-20 30 
+  • Ticket Table Ticket_Number Passenger_Id Flight_Number Fare Seat_Type Meal Lounge 
+TKT-9901 P101 AI-101 850 Economy Veg No TKT-9902 P102 AI-101 2400 Business Non-Veg Yes  4. Rela.onship (Junc.on) Tables • Assign_Flight (Employee to Flight) Emp_Id (FK) Flight_Number (FK) E001 AI-101 
+E002 AI-101 
+E001 AI-502  5. Specialized Staﬀ Roles (Inheritance Tables) 1. Flight_Staﬀ Table Emp_Id Speciﬁc_Role Duty / Posi.on 
+E-001 Pilot Captain 
+E-003 Flight-AGendant Purser  • Pilots Table Emp_Id (PK/FK)  Pilot_License_Level 
+E001 ATPL (Senior Captain)  E002 First Oﬃcer   • Flight_AGendants Table Emp_Id (PK/FK)  Posi.on  E002 Lead Purser   • Ground_Staﬀ Table Emp_Id (PK/FK) +1 Type (Role)  E003 Maintenance Engineer  
+E004 Security  E005 Baggage Handling    6. Aircra2 Specializa.on • Boeing_Speciﬁcs Aircra2_Number (PK/FK)  Boeing_Series_ID 
+AC-101 747-800   • Airbus_Speciﬁcs Aircra2_Number (PK/FK)  Airbus_Family_Type 
+AC-202 A320-Neo    7. Airport  Airport_Code Name Loca.on Private_or_Public Type JFK John F. Kennedy New York, USA Public Internabonal 
+LHR Heathrow London, UK Public Internabonal     8. Terminal Terminal_Number Airport_Code Capacity T-1 JFK 5000 
+T-5 LHR 8000  9. Route Route_Id Source_Airport_Code Des.na.on_Airport_Code Distance (km) 
+R-501 JFK LHR 5570 R-502 LHR JFK 5570   1. Passenger A"ributes: Passenger_Id (PK), First_Name, M_ini;al, Last_Name, Street, City, Zip_Code, Phone_Number, Date_Of_Birth, Age (Derived).  2. Airport A"ributes: Airport_Code (PK), Name, Loca;on, Private_or_Public, Type (Interna;onal/Domes;c).  3. Terminal A"ributes: Terminal_Number (PK), Airport_Code (FK), Capacity.  4. Route A"ributes: Route_Id (PK), Source_Airport_Code (FK), Des;na;on_Airport_Code (FK), Distance.  5. Aircra' A"ributes: AircraO_Number (PK), Model, Capacity, Manufacturer (Boeing/Airbus).  6. Flight A"ributes: Flight_Number (PK), Flight_Category, Route_Id (FK), AircraO_Number (FK).  7. Employee A"ributes: Emp_Id (PK), Salary, Role (Ground-Staﬀ/Flight-Staﬀ).  8. Flight Staﬀ (Specializabon) A"ributes: Emp_Id (FK), Speciﬁc_Role (Pilot/A"endant), Duty/Posi;on.  9. Ticket (Weak Enbty) A"ributes: Ticket_Number (PK), Passenger_Id (FK), Flight_Number (FK), Fare, Seat_Type, Inﬂight_Meal, Lounge_Access, Window_or_Not.  10. Assign_Flight (Employee-Flight Relabonship) A"ributes: Emp_Id (FK), Flight_Number (FK).  

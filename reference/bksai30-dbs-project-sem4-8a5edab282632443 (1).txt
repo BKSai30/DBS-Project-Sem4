@@ -1,0 +1,2296 @@
+Directory structure:
+└── bksai30-dbs-project-sem4/
+    ├── customer_dashboard.php
+    ├── database.sql
+    ├── index.php
+    ├── logic.php
+    ├── login.php
+    ├── nul
+    ├── requirements.txt
+    ├── staff_dashboard.php
+    ├── supabase_connect.php
+    ├── supabase_tables.sql
+    └── theme.css
+
+================================================
+FILE: customer_dashboard.php
+================================================
+<?php
+require_once 'logic.php';
+requireLogin();
+
+if (getUserRole() !== 'passenger') {
+    header('Location: staff_dashboard.php');
+    exit;
+}
+
+$navActive = $_GET['nav'] ?? 'flights';
+?>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyWing — Passenger Portal</title>
+    <link rel="stylesheet" href="theme.css">
+</head>
+
+<body>
+
+    <!-- ═══ HEADER ═══════════════════════════════════════════════════ -->
+    <div class="header">
+        <svg viewBox="0 0 24 24">
+            <path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0011.5 2 1.5 1.5 0 0010 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
+        </svg>
+        <h1>SkyWing — Passenger Portal</h1>
+        <div class="header-right">
+            <span>Welcome, <?= htmlspecialchars(getUserName()) ?></span>
+            <form method="POST" action="" style="display:inline">
+                <input type="hidden" name="action" value="logout">
+                <button type="submit" class="logout-link">Logout</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══ NAVIGATION ══════════════════════════════════════════════ -->
+    <div class="nav">
+        <a href="?nav=flights" class="<?= $navActive === 'flights' ? 'active' : '' ?>">Flight Search</a>
+        <a href="?nav=bookings" class="<?= $navActive === 'bookings' ? 'active' : '' ?>">My Bookings</a>
+        <a href="?nav=billing" class="<?= $navActive === 'billing' ? 'active' : '' ?>">Bill Calculator</a>
+    </div>
+
+    <div class="container">
+
+        <!-- ═══ WELCOME BAR ════════════════════════════════════════ -->
+        <div class="welcome-bar">
+            <h2>Welcome, <?= htmlspecialchars(getUserName()) ?></h2>
+            <span>Passenger Portal &bull; View flights and manage your bookings</span>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════
+             FLIGHT SEARCH TAB
+             ═══════════════════════════════════════════════════════════ -->
+        <?php if ($navActive === 'flights'): ?>
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--primary)"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                    Search Flights
+                </div>
+                <form method="GET" action="">
+                    <input type="hidden" name="nav" value="flights">
+                    <div class="search-bar">
+                        <input type="text" name="flight_search" placeholder="Search by Flight No, Origin, or Destination..." value="<?= htmlspecialchars($flightSearch) ?>">
+                        <button type="submit" class="btn btn-primary">Search</button>
+                        <?php if ($flightSearch !== ''): ?>
+                            <a href="?nav=flights" class="btn btn-accent">Clear</a>
+                        <?php endif; ?>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--primary)"><path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0011.5 2 1.5 1.5 0 0010 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+                    Available Flights
+                    <?php if ($flightSearch !== ''): ?>
+                        <span style="font-size:0.8rem;color:var(--text-muted);margin-left:auto;"><?= count($flights) ?> result(s)</span>
+                    <?php endif; ?>
+                </div>
+                <?php if (empty($flights)): ?>
+                    <div class="empty">No flights found matching your search.</div>
+                <?php else: ?>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Flight No</th>
+                                    <th>Origin</th>
+                                    <th>Destination</th>
+                                    <th>Departure</th>
+                                    <th>Arrival</th>
+                                    <th>Price (&#8377;)</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($flights as $f): ?>
+                                    <?php
+                                        $statusClass = 'badge-ontime';
+                                        if (stripos($f['status'], 'delay') !== false) $statusClass = 'badge-delayed';
+                                        if (stripos($f['status'], 'board') !== false) $statusClass = 'badge-boarding';
+                                    ?>
+                                    <tr>
+                                        <td><strong><?= htmlspecialchars($f['flight_no']) ?></strong></td>
+                                        <td><?= htmlspecialchars($f['origin']) ?></td>
+                                        <td><?= htmlspecialchars($f['destination']) ?></td>
+                                        <td><?= htmlspecialchars($f['departure']) ?></td>
+                                        <td><?= htmlspecialchars($f['arrival']) ?></td>
+                                        <td>&#8377;<?= number_format($f['price'], 2) ?></td>
+                                        <td><span class="badge <?= $statusClass ?>"><?= htmlspecialchars($f['status']) ?></span></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+
+        <!-- ═══════════════════════════════════════════════════════════
+             MY BOOKINGS TAB
+             ═══════════════════════════════════════════════════════════ -->
+        <?php if ($navActive === 'bookings'): ?>
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--primary)"><path d="M22 10V6a2 2 0 00-2-2H4c-1.1 0-1.99.9-1.99 2v4c1.1 0 1.99.9 1.99 2s-.89 2-2 2v4c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2zm-2-1.46c-1.19.69-2 1.99-2 3.46s.81 2.77 2 3.46V18H4v-2.54c1.19-.69 2-1.99 2-3.46 0-1.48-.81-2.77-2-3.46V6h16v2.54z"/></svg>
+                    My Tickets
+                </div>
+                <?php if (empty($tickets)): ?>
+                    <div class="empty">You have no bookings yet.</div>
+                <?php else: ?>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Ticket No</th>
+                                    <th>Passenger ID</th>
+                                    <th>Flight No</th>
+                                    <th>Fare (&#8377;)</th>
+                                    <th>Seat Type</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($tickets as $t): ?>
+                                    <?php
+                                        $badgeClass = 'badge-economy';
+                                        if (stripos($t['seat_type'], 'business') !== false) $badgeClass = 'badge-business';
+                                        if (stripos($t['seat_type'], 'premium') !== false) $badgeClass = 'badge-premium';
+                                        if (stripos($t['seat_type'], 'first') !== false) $badgeClass = 'badge-first';
+                                    ?>
+                                    <tr>
+                                        <td><strong><?= htmlspecialchars($t['ticket_number']) ?></strong></td>
+                                        <td><?= htmlspecialchars($t['passenger_id']) ?></td>
+                                        <td><?= htmlspecialchars($t['flight_no']) ?></td>
+                                        <td>&#8377;<?= number_format($t['fare'], 2) ?></td>
+                                        <td><span class="badge <?= $badgeClass ?>"><?= htmlspecialchars($t['seat_type']) ?></span></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+
+        <!-- ═══════════════════════════════════════════════════════════
+             BILL CALCULATOR TAB
+             ═══════════════════════════════════════════════════════════ -->
+        <?php if ($navActive === 'billing'): ?>
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--accent)"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                    Bill Calculator
+                </div>
+                <form method="POST" action="">
+                    <input type="hidden" name="action" value="calculate_bill">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Ticket Number</label>
+                            <input type="text" name="ticket_number" placeholder="e.g. TK1001" required>
+                        </div>
+                    </div>
+                    <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;">
+                        Formula: Fare (from DB) + 12% GST + &#8377;1,500 Convenience Fee
+                    </p>
+                    <button type="submit" class="btn btn-accent">Generate Bill</button>
+                </form>
+
+                <?php if (isset($billMessage)): ?>
+                    <div class="alert alert-<?= $billMessageType ?>" style="margin-top:18px;">
+                        <?= $billMessage ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+
+    </div>
+
+    <div class="footer">
+        SkyWing Airlines Reservation System &copy; 2026 &bull; Passenger Portal &bull; Connected to Supabase Database
+    </div>
+
+</body>
+</html>
+
+
+
+================================================
+FILE: database.sql
+================================================
+-- Create database
+CREATE DATABASE IF NOT EXISTS AirlineReservationSystem;
+USE AirlineReservationSystem;
+
+-- Users table
+CREATE TABLE IF NOT EXISTS Users (
+    Username VARCHAR(50) PRIMARY KEY,
+    Password VARCHAR(255) NOT NULL,
+    Role ENUM('passenger', 'staff') NOT NULL,
+    Display_Name VARCHAR(100) NOT NULL
+);
+
+-- Passenger table
+CREATE TABLE IF NOT EXISTS Passenger (
+    Passenger_Id VARCHAR(10) PRIMARY KEY,
+    First_Name VARCHAR(50) NOT NULL,
+    Last_Name VARCHAR(50) NOT NULL,
+    Email VARCHAR(100) NOT NULL,
+    Phone VARCHAR(20) NOT NULL
+);
+
+-- Flight table
+CREATE TABLE IF NOT EXISTS Flight (
+    Flight_No VARCHAR(20) PRIMARY KEY,
+    Origin VARCHAR(50) NOT NULL,
+    Destination VARCHAR(50) NOT NULL,
+    Departure TIME NOT NULL,
+    Arrival TIME NOT NULL,
+    Price DECIMAL(10,2) NOT NULL,
+    Status VARCHAR(20) NOT NULL
+);
+
+-- Ticket table
+CREATE TABLE IF NOT EXISTS Ticket (
+    Ticket_Number VARCHAR(20) PRIMARY KEY,
+    Passenger_Id VARCHAR(10) NOT NULL,
+    Flight_No VARCHAR(20) NOT NULL,
+    Fare DECIMAL(10,2) NOT NULL,
+    Seat_Type VARCHAR(20) NOT NULL,
+    FOREIGN KEY (Passenger_Id) REFERENCES Passenger(Passenger_Id),
+    FOREIGN KEY (Flight_No) REFERENCES Flight(Flight_No)
+);
+
+-- Employee table
+CREATE TABLE IF NOT EXISTS Employee (
+    Employee_Id VARCHAR(10) PRIMARY KEY,
+    Name VARCHAR(100) NOT NULL,
+    Position VARCHAR(50) NOT NULL,
+    Salary DECIMAL(10,2) NOT NULL
+);
+
+-- Insert sample users (password should be hashed in production)
+INSERT INTO Users (Username, Password, Role, Display_Name) VALUES
+('passenger', 'pass123', 'passenger', 'Aarav Sharma'),
+('staff', 'staff123', 'staff', 'Admin Staff');
+
+-- Insert sample passengers
+INSERT INTO Passenger (Passenger_Id, First_Name, Last_Name, Email, Phone) VALUES
+('P001', 'Aarav', 'Sharma', 'aarav.sharma@email.com', '9876543210'),
+('P002', 'Priya', 'Patel', 'priya.patel@email.com', '9876543211'),
+('P003', 'Rohan', 'Gupta', 'rohan.gupta@email.com', '9876543212');
+
+-- Insert sample flights
+INSERT INTO Flight (Flight_No, Origin, Destination, Departure, Arrival, Price, Status) VALUES
+('AI-302', 'Delhi', 'Mumbai', '06:30:00', '08:45:00', 5500, 'On Time'),
+('6E-178', 'Bangalore', 'Chennai', '09:15:00', '10:30:00', 3200, 'On Time');
+
+-- Insert sample tickets
+INSERT INTO Ticket (Ticket_Number, Passenger_Id, Flight_No, Fare, Seat_Type) VALUES
+('TK1001', 'P001', 'AI-302', 5500, 'Economy'),
+('TK1002', 'P002', '6E-178', 3200, 'Economy');
+
+-- Insert sample employees
+INSERT INTO Employee (Employee_Id, Name, Position, Salary) VALUES
+('S001', 'Captain Arjun Mehta', 'Pilot', 250000),
+('S002', 'Deepak Verma', 'Ground-Staff', 35000);
+
+
+
+================================================
+FILE: index.php
+================================================
+<?php
+header('Location: login.php');
+exit;
+
+
+
+================================================
+FILE: logic.php
+================================================
+<?php
+
+session_start();
+
+require_once 'supabase_connect.php';
+
+function supabaseSelect(array $client, string $table, ?string $filter = null): array
+{
+    $url = rtrim($client['url'], '/') . "/rest/v1/$table";
+    if ($filter) {
+        $url .= "?$filter";
+    }
+
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => $client['headers'],
+    ]);
+    $response = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($httpCode >= 200 && $httpCode < 300) {
+        return json_decode($response, true) ?: [];
+    }
+    return [];
+}
+
+function supabaseInsert(array $client, string $table, array $data): array
+{
+    return supabaseRequest($client, $table, 'POST', $data);
+}
+
+function supabaseUpdate(array $client, string $table, array $data, string $eqColumn, string $eqValue): array
+{
+    $url = rtrim($client['url'], '/') . "/rest/v1/$table?$eqColumn=eq.$eqValue";
+
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => $client['headers'],
+        CURLOPT_CUSTOMREQUEST => 'PATCH',
+        CURLOPT_POSTFIELDS => json_encode($data),
+    ]);
+    $response = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    return ['success' => $httpCode >= 200 && $httpCode < 300, 'http_code' => $httpCode];
+}
+
+function supabaseDelete(array $client, string $table, string $eqColumn, string $eqValue): array
+{
+    $url = rtrim($client['url'], '/') . "/rest/v1/$table?$eqColumn=eq.$eqValue";
+
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => $client['headers'],
+        CURLOPT_CUSTOMREQUEST => 'DELETE',
+    ]);
+    $response = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    return ['success' => $httpCode >= 200 && $httpCode < 300, 'http_code' => $httpCode];
+}
+
+function getMockPassengers(): array
+{
+    return [
+        ['passenger_id' => 'P001', 'first_name' => 'Aarav',   'last_name' => 'Sharma', 'email' => 'aarav.sharma@email.com', 'phone' => '9876543210'],
+        ['passenger_id' => 'P002', 'first_name' => 'Priya',   'last_name' => 'Patel',  'email' => 'priya.patel@email.com',  'phone' => '9876543211'],
+        ['passenger_id' => 'P003', 'first_name' => 'Rohan',   'last_name' => 'Gupta',  'email' => 'rohan.gupta@email.com',  'phone' => '9876543212'],
+        ['passenger_id' => 'P004', 'first_name' => 'Sneha',   'last_name' => 'Reddy',  'email' => 'sneha.reddy@email.com',  'phone' => '9876543213'],
+        ['passenger_id' => 'P005', 'first_name' => 'Vikram',  'last_name' => 'Singh',  'email' => 'vikram.singh@email.com', 'phone' => '9876543214'],
+        ['passenger_id' => 'P006', 'first_name' => 'Ananya',  'last_name' => 'Iyer',   'email' => 'ananya.iyer@email.com',  'phone' => '9876543215'],
+        ['passenger_id' => 'P007', 'first_name' => 'Karthik', 'last_name' => 'Nair',   'email' => 'karthik.nair@email.com', 'phone' => '9876543216'],
+        ['passenger_id' => 'P008', 'first_name' => 'Meera',   'last_name' => 'Joshi',  'email' => 'meera.joshi@email.com',  'phone' => '9876543217'],
+        ['passenger_id' => 'P009', 'first_name' => 'Aditya',  'last_name' => 'Kumar',  'email' => 'aditya.kumar@email.com', 'phone' => '9876543218'],
+        ['passenger_id' => 'P010', 'first_name' => 'Divya',   'last_name' => 'Menon',  'email' => 'divya.menon@email.com',  'phone' => '9876543219'],
+    ];
+}
+
+function getMockFlights(): array
+{
+    return [
+        ['flight_no' => 'AI-302', 'origin' => 'Delhi',     'destination' => 'Mumbai',    'departure' => '06:30', 'arrival' => '08:45', 'price' => 5500,  'status' => 'On Time'],
+        ['flight_no' => '6E-178', 'origin' => 'Bangalore',  'destination' => 'Chennai',   'departure' => '09:15', 'arrival' => '10:30', 'price' => 3200,  'status' => 'On Time'],
+        ['flight_no' => 'UK-810', 'origin' => 'Mumbai',     'destination' => 'Kolkata',   'departure' => '11:00', 'arrival' => '13:30', 'price' => 7800,  'status' => 'Delayed'],
+        ['flight_no' => 'AI-505', 'origin' => 'Delhi',      'destination' => 'Hyderabad', 'departure' => '14:20', 'arrival' => '16:50', 'price' => 6200,  'status' => 'On Time'],
+        ['flight_no' => 'SG-442', 'origin' => 'Chennai',    'destination' => 'Delhi',     'departure' => '16:00', 'arrival' => '18:45', 'price' => 5100,  'status' => 'Boarding'],
+        ['flight_no' => 'AI-712', 'origin' => 'Kolkata',    'destination' => 'Mumbai',    'departure' => '19:30', 'arrival' => '22:15', 'price' => 8500,  'status' => 'On Time'],
+        ['flight_no' => '6E-531', 'origin' => 'Hyderabad',  'destination' => 'Bangalore', 'departure' => '07:00', 'arrival' => '08:10', 'price' => 2800,  'status' => 'On Time'],
+        ['flight_no' => 'UK-204', 'origin' => 'Mumbai',     'destination' => 'Goa',       'departure' => '10:45', 'arrival' => '12:00', 'price' => 4500,  'status' => 'On Time'],
+    ];
+}
+
+function getMockStaff(): array
+{
+    return [
+        ['employee_id' => 'S001', 'name' => 'Captain Arjun Mehta',  'position' => 'Pilot',        'salary' => 250000],
+        ['employee_id' => 'S002', 'name' => 'Captain Kavitha Rao',  'position' => 'Pilot',        'salary' => 250000],
+        ['employee_id' => 'S003', 'name' => 'Deepak Verma',         'position' => 'Ground-Staff', 'salary' => 35000],
+        ['employee_id' => 'S004', 'name' => 'Ritu Sharma',          'position' => 'Ground-Staff', 'salary' => 35000],
+        ['employee_id' => 'S005', 'name' => 'Officer Nikhil Joshi', 'position' => 'Ground-Staff', 'salary' => 40000],
+    ];
+}
+
+function getMockTickets(): array
+{
+    if (isset($_SESSION['tickets'])) {
+        return $_SESSION['tickets'];
+    }
+
+    $tickets = [
+        ['ticket_number' => 'TK1001', 'passenger_id' => 'P001', 'flight_no' => 'AI-302', 'fare' => 5500,  'seat_type' => 'Economy'],
+        ['ticket_number' => 'TK1002', 'passenger_id' => 'P002', 'flight_no' => '6E-178', 'fare' => 4200,  'seat_type' => 'Economy'],
+        ['ticket_number' => 'TK1003', 'passenger_id' => 'P003', 'flight_no' => 'UK-810', 'fare' => 12000, 'seat_type' => 'Business'],
+        ['ticket_number' => 'TK1004', 'passenger_id' => 'P004', 'flight_no' => 'AI-505', 'fare' => 8900,  'seat_type' => 'Premium Economy'],
+        ['ticket_number' => 'TK1005', 'passenger_id' => 'P005', 'flight_no' => 'SG-442', 'fare' => 3800,  'seat_type' => 'Economy'],
+    ];
+
+    $_SESSION['tickets'] = $tickets;
+    return $tickets;
+}
+
+function saveMockTickets(array $tickets): void
+{
+    $_SESSION['tickets'] = $tickets;
+}
+
+function getMockUsers(): array
+{
+    return [
+        'passenger' => ['username' => 'passenger', 'password' => 'pass123', 'role' => 'passenger', 'name' => 'Aarav Sharma'],
+        'staff'     => ['username' => 'staff',     'password' => 'staff123', 'role' => 'staff',    'name' => 'Admin Staff'],
+    ];
+}
+
+function db_getPassengers(array $supabase, ?string $search = null): array
+{
+    $filter = $search ? "or(passenger_id.like.*$search*,first_name.like.*$search*,last_name.like.*$search*)" : "";
+    return supabaseSelect($supabase, 'passenger', $filter);
+}
+
+function db_getFlights(array $supabase, ?string $search = null): array
+{
+    $filter = $search ? "or(flight_no.like.*$search*,origin.like.*$search*,destination.like.*$search*)" : "";
+    return supabaseSelect($supabase, 'flight', $filter);
+}
+
+function db_getTickets(array $supabase): array
+{
+    return supabaseSelect($supabase, 'ticket');
+}
+
+function db_getStaff(array $supabase): array
+{
+    return supabaseSelect($supabase, 'employee');
+}
+
+function db_authenticateUser(array $supabase, string $username, string $password, string $role): ?array
+{
+    $filter = "and(username.eq.$username,password.eq.$password,role.eq.$role)";
+    $users = supabaseSelect($supabase, 'users', $filter);
+    return $users[0] ?? null;
+}
+
+function db_getTicketFare(array $supabase, string $ticketNumber): ?float
+{
+    $filter = "ticket_number=eq.$ticketNumber";
+    $tickets = supabaseSelect($supabase, 'ticket', $filter);
+    return isset($tickets[0]['fare']) ? floatval($tickets[0]['fare']) : null;
+}
+
+function db_getEmployeeSalary(array $supabase, string $employeeId): ?array
+{
+    $filter = "employee_id=eq.$employeeId";
+    $employees = supabaseSelect($supabase, 'employee', $filter);
+    return $employees[0] ?? null;
+}
+
+function addTicketDB(array $supabase, string $ticketNumber, string $passengerId, string $flightNo, float $fare, string $seatType): array
+{
+    $existing = supabaseSelect($supabase, 'ticket', "ticket_number=eq.$ticketNumber");
+    if (!empty($existing)) {
+        return ['success' => false, 'message' => "Ticket $ticketNumber already exists."];
+    }
+
+    $result = supabaseInsert($supabase, 'ticket', [
+        'ticket_number' => $ticketNumber,
+        'passenger_id' => $passengerId,
+        'flight_no' => $flightNo,
+        'fare' => $fare,
+        'seat_type' => $seatType
+    ]);
+
+    return $result['http_code'] >= 200 && $result['http_code'] < 300
+        ? ['success' => true, 'message' => "Ticket $ticketNumber added successfully."]
+        : ['success' => false, 'message' => "Failed to add ticket."];
+}
+
+function updateTicketDB(array $supabase, string $ticketNumber, string $passengerId, string $flightNo, float $fare, string $seatType): array
+{
+    $data = [];
+    if ($passengerId !== '') $data['passenger_id'] = $passengerId;
+    if ($flightNo !== '') $data['flight_no'] = $flightNo;
+    if ($fare > 0) $data['fare'] = $fare;
+    if ($seatType !== '') $data['seat_type'] = $seatType;
+
+    if (empty($data)) {
+        return ['success' => false, 'message' => 'No fields to update.'];
+    }
+
+    $result = supabaseUpdate($supabase, 'ticket', $data, 'ticket_number', $ticketNumber);
+    return $result['success']
+        ? ['success' => true, 'message' => "Ticket $ticketNumber updated successfully."]
+        : ['success' => false, 'message' => "Ticket $ticketNumber not found."];
+}
+
+function deleteTicketDB(array $supabase, string $ticketNumber): array
+{
+    $result = supabaseDelete($supabase, 'ticket', 'ticket_number', $ticketNumber);
+    return $result['success']
+        ? ['success' => true, 'message' => "Ticket $ticketNumber deleted successfully."]
+        : ['success' => false, 'message' => "Ticket $ticketNumber not found."];
+}
+
+function calculateTotalBill(float $baseFare): float
+{
+    return $baseFare + ($baseFare * 0.12) + 1500;
+}
+
+function calculatePayrollFromSalary(float $monthlySalary): array
+{
+    $taxRate = 0;
+    if ($monthlySalary > 100000) {
+        $taxRate = 0.20;
+    } elseif ($monthlySalary > 50000) {
+        $taxRate = 0.10;
+    } else {
+        $taxRate = 0.05;
+    }
+
+    $taxDeduction = $monthlySalary * $taxRate;
+    $netPay = $monthlySalary - $taxDeduction;
+
+    return [
+        'monthly_salary' => $monthlySalary,
+        'tax_rate'       => $taxRate * 100,
+        'tax_deduction'  => $taxDeduction,
+        'net_pay'        => $netPay,
+    ];
+}
+
+function requireLogin(): void
+{
+    if (!isset($_SESSION['user_role'])) {
+        header('Location: login.php');
+        exit;
+    }
+}
+
+function getUserRole(): string
+{
+    return $_SESSION['user_role'] ?? '';
+}
+
+function getUserName(): string
+{
+    return $_SESSION['user_name'] ?? 'User';
+}
+
+$message = '';
+$messageType = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    $action = $_POST['action'];
+
+    if ($action === 'login') {
+        $username = trim($_POST['username'] ?? '');
+        $password = trim($_POST['password'] ?? '');
+        $role     = $_POST['role'] ?? '';
+
+        $authenticated = false;
+
+        if ($db_connected) {
+            $user = db_authenticateUser($supabase_client, $username, $password, $role);
+            if ($user) {
+                $_SESSION['user_role'] = $user['role'];
+                $_SESSION['user_name'] = $user['display_name'];
+                $_SESSION['portal'] = $user['role'];
+                $authenticated = true;
+            }
+        } else {
+            $users = getMockUsers();
+            if (isset($users[$role]) && $users[$role]['username'] === $username && $users[$role]['password'] === $password) {
+                $_SESSION['user_role'] = $role;
+                $_SESSION['user_name'] = $users[$role]['name'];
+                $_SESSION['portal'] = $role;
+                $authenticated = true;
+            }
+        }
+
+        if ($authenticated) {
+            if ($_SESSION['user_role'] === 'passenger') {
+                header('Location: customer_dashboard.php');
+            } else {
+                header('Location: staff_dashboard.php');
+            }
+            exit;
+        } else {
+            $loginError = 'Invalid credentials. Please try again.';
+        }
+    }
+
+    if ($action === 'logout') {
+        session_destroy();
+        header('Location: login.php');
+        exit;
+    }
+
+    if (in_array($action, ['add_ticket', 'update_ticket', 'delete_ticket']) && getUserRole() !== 'staff') {
+        $message = 'Access denied. Staff only.';
+        $messageType = 'error';
+    } else {
+
+        if ($action === 'add_ticket') {
+            $ticketNumber  = trim($_POST['ticket_number'] ?? '');
+            $passengerId = trim($_POST['passenger_id'] ?? '');
+            $flightNo    = trim($_POST['flight_no'] ?? '');
+            $fare        = floatval($_POST['fare'] ?? 0);
+            $seatType    = trim($_POST['seat_type'] ?? '');
+
+            if ($ticketNumber === '' || $passengerId === '' || $flightNo === '' || $fare <= 0 || $seatType === '') {
+                $message = 'All fields are required and fare must be greater than 0.';
+                $messageType = 'error';
+            } elseif ($db_connected) {
+                $result = addTicketDB($supabase_client, $ticketNumber, $passengerId, $flightNo, $fare, $seatType);
+                $message = $result['message'];
+                $messageType = $result['success'] ? 'success' : 'error';
+            } else {
+                $tickets = getMockTickets();
+                $duplicate = false;
+                foreach ($tickets as $t) {
+                    if ($t['ticket_number'] === $ticketNumber) { $duplicate = true; break; }
+                }
+                if ($duplicate) {
+                    $message = "Ticket $ticketNumber already exists.";
+                    $messageType = 'error';
+                } else {
+                    $tickets[] = ['ticket_number' => $ticketNumber, 'passenger_id' => $passengerId, 'flight_no' => $flightNo, 'fare' => $fare, 'seat_type' => $seatType];
+                    saveMockTickets($tickets);
+                    $message = "Ticket $ticketNumber added successfully.";
+                    $messageType = 'success';
+                }
+            }
+        }
+
+        if ($action === 'update_ticket') {
+            $ticketNumber  = trim($_POST['ticket_number'] ?? '');
+            $passengerId = trim($_POST['passenger_id'] ?? '');
+            $flightNo    = trim($_POST['flight_no'] ?? '');
+            $fare        = floatval($_POST['fare'] ?? 0);
+            $seatType    = trim($_POST['seat_type'] ?? '');
+
+            if ($ticketNumber === '') {
+                $message = 'Ticket Number is required for update.';
+                $messageType = 'error';
+            } elseif ($db_connected) {
+                $result = updateTicketDB($supabase_client, $ticketNumber, $passengerId, $flightNo, $fare, $seatType);
+                $message = $result['message'];
+                $messageType = $result['success'] ? 'success' : 'error';
+            } else {
+                $tickets = getMockTickets();
+                $found = false;
+                foreach ($tickets as &$t) {
+                    if ($t['ticket_number'] === $ticketNumber) {
+                        if ($passengerId !== '') $t['passenger_id'] = $passengerId;
+                        if ($flightNo !== '')    $t['flight_no']    = $flightNo;
+                        if ($fare > 0)           $t['fare']         = $fare;
+                        if ($seatType !== '')     $t['seat_type']    = $seatType;
+                        $found = true;
+                        break;
+                    }
+                }
+                unset($t);
+                if ($found) {
+                    saveMockTickets($tickets);
+                    $message = "Ticket $ticketNumber updated successfully.";
+                    $messageType = 'success';
+                } else {
+                    $message = "Ticket $ticketNumber not found.";
+                    $messageType = 'error';
+                }
+            }
+        }
+
+        if ($action === 'delete_ticket') {
+            $ticketNumber = trim($_POST['ticket_number'] ?? '');
+
+            if ($ticketNumber === '') {
+                $message = 'Ticket Number is required for deletion.';
+                $messageType = 'error';
+            } elseif ($db_connected) {
+                $result = deleteTicketDB($supabase_client, $ticketNumber);
+                $message = $result['message'];
+                $messageType = $result['success'] ? 'success' : 'error';
+            } else {
+                $tickets = getMockTickets();
+                $found = false;
+                $updated = [];
+                foreach ($tickets as $t) {
+                    if ($t['ticket_number'] === $ticketNumber) { $found = true; continue; }
+                    $updated[] = $t;
+                }
+                if ($found) {
+                    saveMockTickets($updated);
+                    $message = "Ticket $ticketNumber deleted successfully.";
+                    $messageType = 'success';
+                } else {
+                    $message = "Ticket $ticketNumber not found.";
+                    $messageType = 'error';
+                }
+            }
+        }
+    }
+
+    if ($action === 'calculate_bill') {
+        $ticketNumber = trim($_POST['ticket_number'] ?? '');
+
+        if ($ticketNumber === '') {
+            $billMessage = 'Please enter a Ticket Number.';
+            $billMessageType = 'error';
+        } else {
+            $fare = null;
+            if ($db_connected) {
+                $fare = db_getTicketFare($supabase_client, $ticketNumber);
+            } else {
+                foreach (getMockTickets() as $t) {
+                    if ($t['ticket_number'] === $ticketNumber) { $fare = $t['fare']; break; }
+                }
+            }
+
+            if ($fare !== null) {
+                $total = calculateTotalBill($fare);
+                $gst = $fare * 0.12;
+                $billMessage = "Ticket $ticketNumber — Fare: &#8377;" . number_format($fare, 2)
+                    . " + GST 12%: &#8377;" . number_format($gst, 2)
+                    . " + Convenience Fee: &#8377;1,500.00"
+                    . " = <strong>Total: &#8377;" . number_format($total, 2) . "</strong>";
+                $billMessageType = 'success';
+            } else {
+                $billMessage = "Ticket $ticketNumber not found.";
+                $billMessageType = 'error';
+            }
+        }
+    }
+
+    if ($action === 'calculate_payroll' && getUserRole() === 'staff') {
+        $employeeId = trim($_POST['employee_id'] ?? '');
+
+        if ($employeeId === '') {
+            $payrollMessage = 'Please enter an Employee ID.';
+            $payrollMessageType = 'error';
+        } else {
+            $employee = null;
+            if ($db_connected) {
+                $employee = db_getEmployeeSalary($supabase_client, $employeeId);
+            } else {
+                foreach (getMockStaff() as $s) {
+                    if ($s['id'] === $employeeId) { $employee = $s; break; }
+                }
+            }
+
+            if ($employee) {
+                $salary = floatval($employee['salary'] ?? $employee['Salary'] ?? 0);
+                $payroll = calculatePayrollFromSalary($salary);
+                $payrollMessage = array_merge($employee, $payroll);
+                $payrollMessageType = 'success';
+            } else {
+                $payrollMessage = "Employee $employeeId not found.";
+                $payrollMessageType = 'error';
+            }
+        }
+    }
+}
+
+$searchQuery = trim($_GET['search'] ?? '');
+
+if ($db_connected) {
+    $passengers = db_getPassengers($supabase_client, $searchQuery);
+    $tickets = db_getTickets($supabase_client);
+    $staff = db_getStaff($supabase_client);
+} else {
+    $allPassengers = getMockPassengers();
+    if ($searchQuery !== '') {
+        $passengers = array_filter($allPassengers, fn($p) => stripos($p['passenger_id'], $searchQuery) !== false);
+        $passengers = array_values($passengers);
+    } else {
+        $passengers = $allPassengers;
+    }
+    $tickets = getMockTickets();
+    $staff = getMockStaff();
+}
+
+$flightSearch = trim($_GET['flight_search'] ?? '');
+if ($db_connected) {
+    $flights = db_getFlights($supabase_client, $flightSearch);
+} else {
+    $allFlights = getMockFlights();
+    if ($flightSearch !== '') {
+        $flights = array_filter($allFlights, fn($f) =>
+            stripos($f['flight_no'], $flightSearch) !== false ||
+            stripos($f['origin'], $flightSearch) !== false ||
+            stripos($f['destination'], $flightSearch) !== false
+        );
+        $flights = array_values($flights);
+    } else {
+        $flights = $allFlights;
+    }
+}
+
+$totalRecords = count($passengers);
+$currentPage  = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
+$perPage      = 5;
+$totalPages   = max(1, ceil($totalRecords / $perPage));
+$currentPage  = min($currentPage, $totalPages);
+$offset       = ($currentPage - 1) * $perPage;
+$paginatedPassengers = array_slice($passengers, $offset, $perPage);
+
+
+
+================================================
+FILE: login.php
+================================================
+<?php
+require_once 'logic.php';
+require_once 'supabase_connect.php';
+
+if (isset($_SESSION['user_role'])) {
+    if ($_SESSION['user_role'] === 'passenger') {
+        header('Location: customer_dashboard.php');
+    } else {
+        header('Location: staff_dashboard.php');
+    }
+    exit;
+}
+
+$loginError = $loginError ?? '';
+?>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyWing — Login</title>
+    <link rel="stylesheet" href="theme.css">
+</head>
+
+<body>
+    <div class="login-page">
+        <div class="login-hero">
+            <div class="login-card">
+                <div class="logo-area">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0011.5 2 1.5 1.5 0 0010 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
+                    </svg>
+                    <h2>SkyWing Airlines</h2>
+                    <p>Airline Reservation System</p>
+                </div>
+
+                <?php if ($loginError): ?>
+                    <div class="login-error"><?= htmlspecialchars($loginError) ?></div>
+                <?php endif; ?>
+
+                <form method="POST" action="">
+                    <input type="hidden" name="action" value="login">
+                    <input type="hidden" name="role" id="roleInput" value="passenger">
+
+                    <label style="font-size:0.82rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:8px;">Select Role</label>
+                    <div class="role-selector">
+                        <div class="role-btn selected" onclick="selectRole('passenger', this)" id="rolePassenger">
+                            <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                            Passenger
+                        </div>
+                        <div class="role-btn" onclick="selectRole('staff', this)" id="roleStaff">
+                            <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
+                            Staff
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" name="username" placeholder="Enter username" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" name="password" placeholder="Enter password" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Sign In</button>
+                </form>
+
+                <div class="login-hint">
+                    <strong><?= $db_connected ? 'Supabase Authentication' : 'Demo Credentials (Supabase not connected)' ?></strong><br>
+                    <?php if ($db_connected): ?>
+                        Credentials verified against the <code>users</code> table in Supabase.
+                    <?php else: ?>
+                        Passenger: <code>passenger</code> / <code>pass123</code><br>
+                        Staff: <code>staff</code> / <code>staff123</code>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function selectRole(role, el) {
+            document.getElementById('roleInput').value = role;
+            document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('selected'));
+            el.classList.add('selected');
+        }
+    </script>
+</body>
+
+</html>
+
+
+
+================================================
+FILE: nul
+================================================
+[Empty file]
+
+
+================================================
+FILE: requirements.txt
+================================================
+# SkyWing Airlines Reservation System
+
+## Requirements
+
+### Server
+- PHP 7.4+ with cURL extension
+- Web server (Apache/Nginx) or PHP built-in server
+
+### Database
+- Supabase account (PostgreSQL)
+- Run `supabase_tables.sql` in Supabase SQL Editor
+
+### Configuration
+1. Update `.env` file with your Supabase credentials:
+   - SUPABASE_URL: Your project URL
+   - SUPABASE_KEY: Your anon/public key
+
+## Running the Project
+
+### Option 1: PHP Built-in Server
+```bash
+php -S localhost:8000
+# Open http://localhost:8000
+```
+
+### Option 2: XAMPP
+1. Place project in `C:\xampp\htdocs\`
+2. Access via `http://localhost/DBS-Project-Sem4`
+
+## Default Credentials
+- Passenger: `passenger` / `pass123`
+- Staff: `staff` / `staff123`
+
+## Project Structure
+- index.php - Entry point (redirects to login)
+- login.php - Authentication
+- customer_dashboard.php - Passenger portal
+- staff_dashboard.php - Staff/admin portal
+- logic.php - Business logic & database functions
+- supabase_connect.php - Supabase connection
+- supabase_tables.sql - Database schema
+- theme.css - Styling
+
+
+================================================
+FILE: staff_dashboard.php
+================================================
+<?php
+require_once 'logic.php';
+requireLogin();
+
+if (getUserRole() !== 'staff') {
+    header('Location: customer_dashboard.php');
+    exit;
+}
+
+$navActive = $_GET['nav'] ?? 'passengers';
+?>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyWing — Staff Dashboard</title>
+    <link rel="stylesheet" href="theme.css">
+</head>
+
+<body>
+
+    <!-- ═══ HEADER ═══════════════════════════════════════════════════ -->
+    <div class="header">
+        <svg viewBox="0 0 24 24">
+            <path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0011.5 2 1.5 1.5 0 0010 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
+        </svg>
+        <h1>SkyWing — Staff Dashboard</h1>
+        <div class="header-right">
+            <span>Welcome, <?= htmlspecialchars(getUserName()) ?></span>
+            <form method="POST" action="" style="display:inline">
+                <input type="hidden" name="action" value="logout">
+                <button type="submit" class="logout-link">Logout</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══ NAVIGATION ══════════════════════════════════════════════ -->
+    <div class="nav">
+        <a href="?nav=passengers" class="<?= $navActive === 'passengers' ? 'active' : '' ?>">Passenger Management</a>
+        <a href="?nav=tickets" class="<?= $navActive === 'tickets' ? 'active' : '' ?>">Ticket Management</a>
+        <a href="?nav=payroll" class="<?= $navActive === 'payroll' ? 'active' : '' ?>">Payroll Calculator</a>
+    </div>
+
+    <div class="container">
+
+        <!-- ═══ WELCOME BAR ════════════════════════════════════════ -->
+        <div class="welcome-bar">
+            <h2>Admin Dashboard — <?= htmlspecialchars(getUserName()) ?></h2>
+            <span>Staff Portal &bull; Full administrative access</span>
+        </div>
+
+        <!-- ═══ MESSAGE ═════════════════════════════════════════════ -->
+        <?php if ($message): ?>
+            <div class="alert alert-<?= $messageType ?>">
+                <?= htmlspecialchars($message) ?>
+            </div>
+        <?php endif; ?>
+
+        <!-- ═══════════════════════════════════════════════════════════
+             PASSENGER MANAGEMENT TAB
+             ═══════════════════════════════════════════════════════════ -->
+        <?php if ($navActive === 'passengers'): ?>
+
+            <!-- SEARCH BAR -->
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--primary)"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                    Search Passenger by ID
+                </div>
+                <form method="GET" action="">
+                    <input type="hidden" name="nav" value="passengers">
+                    <div class="search-bar">
+                        <input type="text" name="search" placeholder="Enter Passenger ID (e.g. P001)" value="<?= htmlspecialchars($searchQuery) ?>">
+                        <button type="submit" class="btn btn-primary">Search</button>
+                        <?php if ($searchQuery !== ''): ?>
+                            <a href="?nav=passengers" class="btn btn-accent">Clear</a>
+                        <?php endif; ?>
+                    </div>
+                </form>
+            </div>
+
+            <!-- VIEW ALL RECORDS TABLE -->
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--primary)"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                    All Passengers
+                    <?php if ($searchQuery !== ''): ?>
+                        <span style="font-size:0.8rem;color:var(--text-muted);margin-left:auto;">Filtered: <?= $totalRecords ?> result(s)</span>
+                    <?php endif; ?>
+                </div>
+
+                <?php if ($totalRecords === 0): ?>
+                    <div class="empty">No passengers found.</div>
+                <?php else: ?>
+                    <div class="record-info">
+                        Showing <?= $offset + 1 ?>–<?= min($offset + $perPage, $totalRecords) ?> of <?= $totalRecords ?> records
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Passenger ID</th>
+                                    <th>First Name</th>
+                                    <th>Last Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($paginatedPassengers as $p): ?>
+                                    <tr>
+                                        <td><strong><?= htmlspecialchars($p['passenger_id']) ?></strong></td>
+                                        <td><?= htmlspecialchars($p['first_name']) ?></td>
+                                        <td><?= htmlspecialchars($p['last_name']) ?></td>
+                                        <td><?= htmlspecialchars($p['email']) ?></td>
+                                        <td><?= htmlspecialchars($p['phone']) ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- PAGINATION: First / Prev / Page / Next / Last -->
+                    <div class="pagination">
+                        <?php
+                            $firstUrl = "?nav=passengers&page=1" . ($searchQuery !== '' ? "&search=" . urlencode($searchQuery) : '');
+                            $prevUrl  = "?nav=passengers&page=" . max(1, $currentPage - 1) . ($searchQuery !== '' ? "&search=" . urlencode($searchQuery) : '');
+                            $nextUrl  = "?nav=passengers&page=" . min($totalPages, $currentPage + 1) . ($searchQuery !== '' ? "&search=" . urlencode($searchQuery) : '');
+                            $lastUrl  = "?nav=passengers&page=$totalPages" . ($searchQuery !== '' ? "&search=" . urlencode($searchQuery) : '');
+                        ?>
+                        <a href="<?= $firstUrl ?>" class="<?= $currentPage <= 1 ? 'disabled' : '' ?>">First</a>
+                        <a href="<?= $prevUrl ?>" class="<?= $currentPage <= 1 ? 'disabled' : '' ?>">&laquo; Prev</a>
+                        <span class="current">Page <?= $currentPage ?> of <?= $totalPages ?></span>
+                        <a href="<?= $nextUrl ?>" class="<?= $currentPage >= $totalPages ? 'disabled' : '' ?>">Next &raquo;</a>
+                        <a href="<?= $lastUrl ?>" class="<?= $currentPage >= $totalPages ? 'disabled' : '' ?>">Last</a>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+        <?php endif; ?>
+
+        <!-- ═══════════════════════════════════════════════════════════
+             TICKET MANAGEMENT TAB (DML FORMS)
+             ═══════════════════════════════════════════════════════════ -->
+        <?php if ($navActive === 'tickets'): ?>
+
+            <!-- EXISTING TICKETS TABLE -->
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--primary)"><path d="M22 10V6a2 2 0 00-2-2H4c-1.1 0-1.99.9-1.99 2v4c1.1 0 1.99.9 1.99 2s-.89 2-2 2v4c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2zm-2-1.46c-1.19.69-2 1.99-2 3.46s.81 2.77 2 3.46V18H4v-2.54c1.19-.69 2-1.99 2-3.46 0-1.48-.81-2.77-2-3.46V6h16v2.54z"/></svg>
+                    Current Bookings
+                </div>
+                <?php if (empty($tickets)): ?>
+                    <div class="empty">No tickets booked yet.</div>
+                <?php else: ?>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Ticket No</th>
+                                    <th>Passenger ID</th>
+                                    <th>Flight No</th>
+                                    <th>Fare (&#8377;)</th>
+                                    <th>Seat Type</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($tickets as $t): ?>
+                                    <?php
+                                        $badgeClass = 'badge-economy';
+                                        if (stripos($t['seat_type'], 'business') !== false) $badgeClass = 'badge-business';
+                                        if (stripos($t['seat_type'], 'premium') !== false) $badgeClass = 'badge-premium';
+                                        if (stripos($t['seat_type'], 'first') !== false) $badgeClass = 'badge-first';
+                                    ?>
+                                    <tr>
+                                        <td><strong><?= htmlspecialchars($t['ticket_number']) ?></strong></td>
+                                        <td><?= htmlspecialchars($t['passenger_id']) ?></td>
+                                        <td><?= htmlspecialchars($t['flight_no']) ?></td>
+                                        <td>&#8377;<?= number_format($t['fare'], 2) ?></td>
+                                        <td><span class="badge <?= $badgeClass ?>"><?= htmlspecialchars($t['seat_type']) ?></span></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <!-- DML FORMS: INSERT / UPDATE / DELETE -->
+            <div class="two-col">
+
+                <!-- ADD TICKET -->
+                <div class="card">
+                    <div class="card-title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--success)"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                        Add Ticket
+                    </div>
+                    <form method="POST" action="">
+                        <input type="hidden" name="action" value="add_ticket">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Ticket Number</label>
+                                <input type="text" name="ticket_number" placeholder="e.g. TK1006" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Passenger ID</label>
+                                <input type="text" name="passenger_id" placeholder="e.g. P001" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Flight Number</label>
+                                <input type="text" name="flight_no" placeholder="e.g. AI-302" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Fare (&#8377;)</label>
+                                <input type="number" name="fare" step="0.01" min="1" placeholder="e.g. 5500" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Seat Type</label>
+                                <select name="seat_type" required>
+                                    <option value="">Select...</option>
+                                    <option value="Economy">Economy</option>
+                                    <option value="Premium Economy">Premium Economy</option>
+                                    <option value="Business">Business</option>
+                                    <option value="First Class">First Class</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-success">Add Ticket</button>
+                    </form>
+                </div>
+
+                <!-- UPDATE TICKET -->
+                <div class="card">
+                    <div class="card-title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--primary-light)"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                        Update Ticket
+                    </div>
+                    <form method="POST" action="">
+                        <input type="hidden" name="action" value="update_ticket">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Ticket Number *</label>
+                                <input type="text" name="ticket_number" placeholder="Ticket to update" required>
+                            </div>
+                            <div class="form-group">
+                                <label>New Passenger ID</label>
+                                <input type="text" name="passenger_id" placeholder="Leave blank to keep">
+                            </div>
+                            <div class="form-group">
+                                <label>New Flight Number</label>
+                                <input type="text" name="flight_no" placeholder="Leave blank to keep">
+                            </div>
+                            <div class="form-group">
+                                <label>New Fare (&#8377;)</label>
+                                <input type="number" name="fare" step="0.01" min="0" placeholder="Leave blank to keep">
+                            </div>
+                            <div class="form-group">
+                                <label>New Seat Type</label>
+                                <select name="seat_type">
+                                    <option value="">Keep existing...</option>
+                                    <option value="Economy">Economy</option>
+                                    <option value="Premium Economy">Premium Economy</option>
+                                    <option value="Business">Business</option>
+                                    <option value="First Class">First Class</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-warning">Update Ticket</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="two-col">
+
+                <!-- DELETE TICKET -->
+                <div class="card">
+                    <div class="card-title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--error)"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                        Delete Ticket
+                    </div>
+                    <form method="POST" action="">
+                        <input type="hidden" name="action" value="delete_ticket">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Ticket Number</label>
+                                <input type="text" name="ticket_number" placeholder="e.g. TK1001" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-danger">Delete Ticket</button>
+                    </form>
+                </div>
+
+                <!-- BILL CALCULATOR -->
+                <div class="card">
+                    <div class="card-title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--accent)"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                        Bill Calculator
+                    </div>
+                    <form method="POST" action="">
+                        <input type="hidden" name="action" value="calculate_bill">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Ticket Number</label>
+                                <input type="text" name="ticket_number" placeholder="e.g. TK1001" required>
+                            </div>
+                        </div>
+                        <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;">
+                            Formula: Fare (from DB) + 12% GST + &#8377;1,500 Convenience Fee
+                        </p>
+                        <button type="submit" class="btn btn-accent">Generate Bill</button>
+                    </form>
+
+                    <?php if (isset($billMessage)): ?>
+                        <div class="alert alert-<?= $billMessageType ?>" style="margin-top:18px;">
+                            <?= $billMessage ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+        <?php endif; ?>
+
+        <!-- ═══════════════════════════════════════════════════════════
+             PAYROLL CALCULATOR TAB
+             ═══════════════════════════════════════════════════════════ -->
+        <?php if ($navActive === 'payroll'): ?>
+
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--primary)"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
+                    Payroll Calculator
+                </div>
+                <form method="POST" action="">
+                    <input type="hidden" name="action" value="calculate_payroll">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Employee ID</label>
+                            <input type="text" name="employee_id" placeholder="e.g. S001" required>
+                        </div>
+                    </div>
+                    <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;">
+                        Fetches monthly Salary from the Employee table. Tax: 5% (up to &#8377;50k), 10% (&#8377;50k–1L), 20% (above &#8377;1L)
+                    </p>
+                    <button type="submit" class="btn btn-primary">Calculate Payroll</button>
+                </form>
+
+                <?php if (isset($payrollMessage) && is_array($payrollMessage)): ?>
+                    <div class="payroll-result">
+                        <h4>Payroll Summary — <?= htmlspecialchars($payrollMessage['Name']) ?></h4>
+                        <div class="payroll-row">
+                            <span class="label">Employee ID</span>
+                            <span><?= htmlspecialchars($payrollMessage['Employee_Id']) ?></span>
+                        </div>
+                        <div class="payroll-row">
+                            <span class="label">Position</span>
+                            <span><?= htmlspecialchars($payrollMessage['Position']) ?></span>
+                        </div>
+                        <div class="payroll-row">
+                            <span class="label">Monthly Salary</span>
+                            <span>&#8377;<?= number_format($payrollMessage['monthly_salary'], 2) ?></span>
+                        </div>
+                        <div class="payroll-row">
+                            <span class="label">Tax Deduction (<?= $payrollMessage['tax_rate'] ?>%)</span>
+                            <span>-&#8377;<?= number_format($payrollMessage['tax_deduction'], 2) ?></span>
+                        </div>
+                        <div class="payroll-row">
+                            <span class="label">Net Pay</span>
+                            <span>&#8377;<?= number_format($payrollMessage['net_pay'], 2) ?></span>
+                        </div>
+                    </div>
+                <?php elseif (isset($payrollMessage) && is_string($payrollMessage)): ?>
+                    <div class="alert alert-<?= $payrollMessageType ?>" style="margin-top:18px;">
+                        <?= htmlspecialchars($payrollMessage) ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <!-- STAFF REFERENCE TABLE -->
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--primary)"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                    Employee Directory
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Employee ID</th>
+                                <th>Name</th>
+                                <th>Position</th>
+                                <th>Monthly Salary (&#8377;)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($staff as $s): ?>
+                                <tr>
+                                    <td><strong><?= htmlspecialchars($s['employee_id']) ?></strong></td>
+                                    <td><?= htmlspecialchars($s['name']) ?></td>
+                                    <td><?= htmlspecialchars($s['position']) ?></td>
+                                    <td>&#8377;<?= number_format($s['salary'], 2) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        <?php endif; ?>
+
+    </div>
+
+    <div class="footer">
+        SkyWing Airlines Reservation System &copy; 2026 &bull; Staff Dashboard &bull; Connected to Supabase Database
+    </div>
+
+</body>
+</html>
+
+
+
+================================================
+FILE: supabase_connect.php
+================================================
+<?php
+
+function loadEnvFile(string $path): void
+{
+    if (!file_exists($path)) {
+        return;
+    }
+    $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($lines as $line) {
+        if (strpos(trim($line), '#') === 0) {
+            continue;
+        }
+        if (strpos($line, '=') === false) {
+            continue;
+        }
+        list($key, $value) = explode('=', $line, 2);
+        $key = trim($key);
+        $value = trim($value);
+        if (!array_key_exists($key, $_ENV)) {
+            putenv("$key=$value");
+            $_ENV[$key] = $value;
+        }
+    }
+}
+
+loadEnvFile(__DIR__ . '/.env');
+
+function getSupabaseClient(string $url, string $key): array
+{
+    return [
+        'url' => $url,
+        'key' => $key,
+        'headers' => [
+            'apikey' => $key,
+            'Authorization' => "Bearer $key",
+            'Content-Type' => 'application/json',
+            'Prefer' => 'return=representation'
+        ]
+    ];
+}
+
+function supabaseRequest(array $client, string $table, string $method = 'GET', ?array $data = null, ?string $id = null): array
+{
+    $url = rtrim($client['url'], '/') . "/rest/v1/$table";
+    if ($id) {
+        $url .= "?id=eq.$id";
+    }
+
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => $client['headers'],
+        CURLOPT_CUSTOMREQUEST => $method,
+    ]);
+
+    if ($data && in_array($method, ['POST', 'PUT', 'PATCH'])) {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+    }
+
+    $response = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    return [
+        'data' => $httpCode >= 200 && $httpCode < 300 ? json_decode($response, true) : null,
+        'error' => $httpCode >= 400 ? json_decode($response, true) : null,
+        'http_code' => $httpCode
+    ];
+}
+
+$supabase_url = getenv('SUPABASE_URL') ?: '';
+$supabase_key = getenv('SUPABASE_KEY') ?: '';
+
+$supabase_client = getSupabaseClient($supabase_url, $supabase_key);
+$db_connected = !empty($supabase_url) && !empty($supabase_key);
+
+
+
+================================================
+FILE: supabase_tables.sql
+================================================
+-- Run this SQL in Supabase SQL Editor
+
+-- Users table
+CREATE TABLE IF NOT EXISTS users (
+    username VARCHAR(50) PRIMARY KEY,
+    password VARCHAR(255) NOT NULL,
+    role VARCHAR(20) NOT NULL CHECK (role IN ('passenger', 'staff')),
+    display_name VARCHAR(100) NOT NULL
+);
+
+-- Passenger table
+CREATE TABLE IF NOT EXISTS passenger (
+    passenger_id VARCHAR(10) PRIMARY KEY,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) NOT NULL,
+    phone VARCHAR(20) NOT NULL
+);
+
+-- Flight table
+CREATE TABLE IF NOT EXISTS flight (
+    flight_no VARCHAR(20) PRIMARY KEY,
+    origin VARCHAR(50) NOT NULL,
+    destination VARCHAR(50) NOT NULL,
+    departure TIME NOT NULL,
+    arrival TIME NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    status VARCHAR(20) NOT NULL
+);
+
+-- Ticket table
+CREATE TABLE IF NOT EXISTS ticket (
+    ticket_number VARCHAR(20) PRIMARY KEY,
+    passenger_id VARCHAR(10) NOT NULL REFERENCES passenger(passenger_id),
+    flight_no VARCHAR(20) NOT NULL REFERENCES flight(flight_no),
+    fare DECIMAL(10,2) NOT NULL,
+    seat_type VARCHAR(20) NOT NULL
+);
+
+-- Employee table
+CREATE TABLE IF NOT EXISTS employee (
+    employee_id VARCHAR(10) PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    position VARCHAR(50) NOT NULL,
+    salary DECIMAL(10,2) NOT NULL
+);
+
+-- Enable RLS (Row Level Security) - optional
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE passenger ENABLE ROW LEVEL SECURITY;
+ALTER TABLE flight ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ticket ENABLE ROW LEVEL SECURITY;
+ALTER TABLE employee ENABLE ROW LEVEL SECURITY;
+
+-- Insert sample users
+INSERT INTO users (username, password, role, display_name) VALUES
+('passenger', 'pass123', 'passenger', 'Aarav Sharma'),
+('staff', 'staff123', 'staff', 'Admin Staff')
+ON CONFLICT (username) DO NOTHING;
+
+-- Insert sample passengers
+INSERT INTO passenger (passenger_id, first_name, last_name, email, phone) VALUES
+('P001', 'Aarav', 'Sharma', 'aarav.sharma@email.com', '9876543210'),
+('P002', 'Priya', 'Patel', 'priya.patel@email.com', '9876543211'),
+('P003', 'Rohan', 'Gupta', 'rohan.gupta@email.com', '9876543212')
+ON CONFLICT (passenger_id) DO NOTHING;
+
+-- Insert sample flights
+INSERT INTO flight (flight_no, origin, destination, departure, arrival, price, status) VALUES
+('AI-302', 'Delhi', 'Mumbai', '06:30:00', '08:45:00', 5500, 'On Time'),
+('6E-178', 'Bangalore', 'Chennai', '09:15:00', '10:30:00', 3200, 'On Time')
+ON CONFLICT (flight_no) DO NOTHING;
+
+-- Insert sample tickets
+INSERT INTO ticket (ticket_number, passenger_id, flight_no, fare, seat_type) VALUES
+('TK1001', 'P001', 'AI-302', 5500, 'Economy'),
+('TK1002', 'P002', '6E-178', 3200, 'Economy')
+ON CONFLICT (ticket_number) DO NOTHING;
+
+-- Insert sample employees
+INSERT INTO employee (employee_id, name, position, salary) VALUES
+('S001', 'Captain Arjun Mehta', 'Pilot', 250000),
+('S002', 'Deepak Verma', 'Ground-Staff', 35000)
+ON CONFLICT (employee_id) DO NOTHING;
+
+
+
+================================================
+FILE: theme.css
+================================================
+/* ── RESET & BASE ─────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --primary: #0b3d91;
+    --primary-light: #1565c0;
+    --primary-dark: #082b6b;
+    --accent: #00b0ff;
+    --accent-light: #e1f5fe;
+    --bg: #f0f4f8;
+    --card: #ffffff;
+    --text: #1a1a2e;
+    --text-muted: #6b7280;
+    --success: #16a34a;
+    --error: #dc2626;
+    --warning: #d97706;
+    --border: #d1d5db;
+    --shadow: 0 2px 12px rgba(11, 61, 145, 0.08);
+    --radius: 10px;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+}
+
+/* ── HEADER ────────────────────────────────────────────────── */
+.header {
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary), var(--primary-light));
+    color: #fff;
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+.header svg {
+    width: 36px;
+    height: 36px;
+    fill: #fff;
+}
+
+.header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.header-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.header-right span {
+    font-size: 0.85rem;
+    opacity: 0.9;
+}
+
+.logout-link {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.15);
+    padding: 6px 16px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: background 0.2s;
+}
+
+.logout-link:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+/* ── NAV ────────────────────────────────────────────────────── */
+.nav {
+    background: var(--primary-dark);
+    display: flex;
+    gap: 0;
+    padding: 0 32px;
+    border-bottom: 3px solid var(--accent);
+}
+
+.nav a {
+    color: rgba(255, 255, 255, 0.75);
+    text-decoration: none;
+    padding: 14px 24px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -3px;
+}
+
+.nav a:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.nav a.active {
+    color: #fff;
+    border-bottom-color: var(--accent);
+    background: rgba(0, 176, 255, 0.1);
+}
+
+/* ── LOGIN PAGE ────────────────────────────────────────────── */
+.login-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.login-hero {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 50%, var(--primary-light) 100%);
+    padding: 40px 20px;
+}
+
+.login-card {
+    background: var(--card);
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    padding: 48px 40px;
+    width: 100%;
+    max-width: 440px;
+}
+
+.login-card .logo-area {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.login-card .logo-area svg {
+    width: 56px;
+    height: 56px;
+    fill: var(--primary);
+    margin-bottom: 12px;
+}
+
+.login-card .logo-area h2 {
+    font-size: 1.4rem;
+    color: var(--primary);
+    margin-bottom: 4px;
+}
+
+.login-card .logo-area p {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.role-selector {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+.role-btn {
+    padding: 14px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.role-btn:hover {
+    border-color: var(--accent);
+    color: var(--primary);
+}
+
+.role-btn.selected {
+    border-color: var(--primary);
+    background: var(--accent-light);
+    color: var(--primary);
+}
+
+.role-btn svg {
+    width: 28px;
+    height: 28px;
+    fill: var(--text-muted);
+    display: block;
+    margin: 0 auto 6px;
+}
+
+.role-btn.selected svg {
+    fill: var(--primary);
+}
+
+.login-card .form-group {
+    margin-bottom: 16px;
+}
+
+.login-card .form-group label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: block;
+}
+
+.login-card .form-group input {
+    width: 100%;
+    padding: 12px 16px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.login-card .form-group input:focus {
+    border-color: var(--accent);
+}
+
+.login-card .btn {
+    width: 100%;
+    padding: 14px;
+    font-size: 1rem;
+}
+
+.login-hint {
+    margin-top: 20px;
+    padding: 12px 16px;
+    background: var(--accent-light);
+    border-radius: 8px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-align: center;
+    line-height: 1.8;
+}
+
+.login-hint strong {
+    color: var(--primary);
+}
+
+.login-error {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+    text-align: center;
+}
+
+/* ── CONTAINER ─────────────────────────────────────────────── */
+.container {
+    max-width: 1200px;
+    margin: 28px auto;
+    padding: 0 24px;
+}
+
+/* ── CARD ──────────────────────────────────────────────────── */
+.card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    border: 1px solid var(--border);
+}
+
+.card-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--accent-light);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* ── TABLE ─────────────────────────────────────────────────── */
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+thead {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: #fff;
+}
+
+th {
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+td {
+    padding: 11px 16px;
+    border-bottom: 1px solid #edf2f7;
+}
+
+tbody tr:hover {
+    background: var(--accent-light);
+}
+
+tbody tr:nth-child(even) {
+    background: #f9fafb;
+}
+
+tbody tr:nth-child(even):hover {
+    background: var(--accent-light);
+}
+
+/* ── PAGINATION ────────────────────────────────────────────── */
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.pagination a,
+.pagination span {
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.pagination a {
+    background: var(--primary);
+    color: #fff;
+}
+
+.pagination a:hover {
+    background: var(--primary-light);
+}
+
+.pagination .disabled {
+    background: var(--border);
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.pagination .current {
+    background: var(--accent);
+    color: #fff;
+}
+
+/* ── SEARCH ────────────────────────────────────────────────── */
+.search-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.search-bar input {
+    flex: 1;
+    padding: 10px 16px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.search-bar input:focus {
+    border-color: var(--accent);
+}
+
+/* ── FORMS ─────────────────────────────────────────────────── */
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.form-group input,
+.form-group select {
+    padding: 10px 14px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+    background: #fff;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    border-color: var(--accent);
+}
+
+/* ── BUTTONS ───────────────────────────────────────────────── */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 22px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: #fff;
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, var(--primary-light), var(--accent));
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(11, 61, 145, 0.3);
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #16a34a, #22c55e);
+    color: #fff;
+}
+
+.btn-success:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
+}
+
+.btn-danger {
+    background: linear-gradient(135deg, #dc2626, #ef4444);
+    color: #fff;
+}
+
+.btn-danger:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+}
+
+.btn-warning {
+    background: linear-gradient(135deg, #d97706, #f59e0b);
+    color: #fff;
+}
+
+.btn-warning:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.3);
+}
+
+.btn-accent {
+    background: linear-gradient(135deg, var(--accent), #38bdf8);
+    color: #fff;
+}
+
+.btn-accent:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 176, 255, 0.3);
+}
+
+.btn-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* ── ALERT ─────────────────────────────────────────────────── */
+.alert {
+    padding: 14px 20px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.alert-success {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+}
+
+.alert-error {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+}
+
+/* ── BADGE ─────────────────────────────────────────────────── */
+.badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.badge-economy {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.badge-business {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.badge-premium {
+    background: #ede9fe;
+    color: #5b21b6;
+}
+
+.badge-first {
+    background: #fce7f3;
+    color: #9d174d;
+}
+
+.badge-ontime {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.badge-delayed {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.badge-boarding {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+/* ── SECTIONS LAYOUT ───────────────────────────────────────── */
+.two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+@media (max-width: 900px) {
+    .two-col {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ── PAYROLL RESULT ────────────────────────────────────────── */
+.payroll-result {
+    background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+    border: 2px solid #86efac;
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-top: 16px;
+}
+
+.payroll-result h4 {
+    color: var(--success);
+    margin-bottom: 14px;
+    font-size: 1.05rem;
+}
+
+.payroll-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    font-size: 0.9rem;
+}
+
+.payroll-row:last-child {
+    border-bottom: none;
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--success);
+    padding-top: 12px;
+    margin-top: 4px;
+    border-top: 2px solid var(--success);
+}
+
+.payroll-row .label {
+    color: var(--text-muted);
+}
+
+/* ── CALCULATOR BOX ────────────────────────────────────────── */
+.calc-box {
+    background: linear-gradient(135deg, var(--accent-light), #e0f2fe);
+    border: 2px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-top: 16px;
+}
+
+.calc-box h4 {
+    color: var(--primary);
+    margin-bottom: 12px;
+}
+
+/* ── FOOTER ────────────────────────────────────────────────── */
+.footer {
+    text-align: center;
+    padding: 20px;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    border-top: 1px solid var(--border);
+    margin-top: 20px;
+}
+
+/* ── EMPTY STATE ───────────────────────────────────────────── */
+.empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
+.record-info {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin-bottom: 8px;
+}
+
+/* ── DASHBOARD WELCOME ─────────────────────────────────────── */
+.welcome-bar {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: #fff;
+    padding: 20px 28px;
+    border-radius: var(--radius);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.welcome-bar h2 {
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.welcome-bar span {
+    font-size: 0.88rem;
+    opacity: 0.85;
+}
+
+

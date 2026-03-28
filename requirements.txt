@@ -1,0 +1,42 @@
+# SkyWing Airlines Reservation System
+
+## Requirements
+
+### Server
+- PHP 7.4+ with cURL extension
+- Web server (Apache/Nginx) or PHP built-in server
+
+### Database
+- Supabase account (PostgreSQL)
+- Run `supabase_tables.sql` in Supabase SQL Editor
+
+### Configuration
+1. Update `.env` file with your Supabase credentials:
+   - SUPABASE_URL: Your project URL
+   - SUPABASE_KEY: Your anon/public key
+
+## Running the Project
+
+### Option 1: PHP Built-in Server
+```bash
+php -S localhost:8000
+# Open http://localhost:8000
+```
+
+### Option 2: XAMPP
+1. Place project in `C:\xampp\htdocs\`
+2. Access via `http://localhost/DBS-Project-Sem4`
+
+## Default Credentials
+- Passenger: `passenger` / `pass123`
+- Staff: `staff` / `staff123`
+
+## Project Structure
+- index.php - Entry point (redirects to login)
+- login.php - Authentication
+- customer_dashboard.php - Passenger portal
+- staff_dashboard.php - Staff/admin portal
+- logic.php - Business logic & database functions
+- supabase_connect.php - Supabase connection
+- supabase_tables.sql - Database schema
+- theme.css - Styling
